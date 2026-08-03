@@ -1,0 +1,31 @@
+[
+  {
+    "id": "1",
+    "name": "MetalFest 2030",
+    "startDate": "2030-07-15",
+    "endDate": "2030-07-20",
+    "minTicketPrice": 40000,
+    "maxTicketPrice": 150000,
+    "venue": "Santander Arena",
+    "bands": ["Ensiferum", "Amon Amarth", "Nightwish"],
+    "type": "FESTIVAL"
+  },
+  {
+    "id": "2",
+    "name": "Metallica World Tour 2027",
+    "startDate": "2027-09-10",
+    "venue": "Estadio Nacional",
+    "bands": ["Metallica"],
+    "type": "INTERNATIONAL"
+  },
+  {
+    "id": "3",
+    "name": "Atomic Agressor Gira por regiones 2027",
+    "startDate": "2027-11-05",
+    "minTicketPrice": 20000,
+    "maxTicketPrice": 50000,
+    "venue": "Teatro Municipal",
+    "bands": ["Atomic Agressor"],
+    "type": "NATIONAL"
+  }
+]
