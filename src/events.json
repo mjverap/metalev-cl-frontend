@@ -27,5 +27,25 @@
     "venue": "Teatro Municipal",
     "bands": ["Atomic Agressor"],
     "type": "NATIONAL"
+  },
+  {
+    "id": "4",
+    "name": "Sepultura: El último show",
+    "startDate": "2026-10-08",
+    "minTicketPrice": 34500,
+    "maxTicketPrice": 46000,
+    "venue": "Teatro Coliseo",
+    "bands": ["Sepultura"],
+    "type": "INTERNATIONAL"
+  },
+  {
+    "id": "5",
+    "name": "Metal Beer III",
+    "startDate": "2026-01-17",
+    "minTicketPrice": 40000,
+    "maxTicketPrice": 50000,
+    "venue": "Teatro Caupolicán",
+    "bands": ["Death To All", "Destruction", "Dorso", "Metakiase", "Kythrone"],
+    "type": "FESTIVAL"
   }
 ]
