@@ -9,7 +9,7 @@ export interface Event {
     name: string;
     startDate: Date;
     endDate?: Date;
-    minTicketPrice?: number;
+    minTicketPrice: number;
     maxTicketPrice?: number;
     venue: string;
     bands: string[];

@@ -12,18 +12,44 @@ const currencyFormatter = new Intl.NumberFormat('es-CL', {
   maximumFractionDigits: 0,
 });
 
-export const formatEventDateRange = (event: Event): string =>
-  event.endDate ? `${formatDate(event.startDate)} — ${formatDate(event.endDate)}` : formatDate(event.startDate);
+const isValidDate = (date?: Date): date is Date => date instanceof Date && !Number.isNaN(date.getTime());
 
-export const formatEventTicketPriceRange = (event: Event): string => {
-  if (event.minTicketPrice == null && event.maxTicketPrice == null) {
-    return 'A pedido';
+export const formatEventDateRange = (event: Event): string => {
+  if (!isValidDate(event.startDate)) {
+    return 'Fecha no disponible';
   }
 
-  const minLabel = event.minTicketPrice != null ? formatCurrency(event.minTicketPrice) : '';
-  const maxLabel = event.maxTicketPrice != null ? ` — ${formatCurrency(event.maxTicketPrice)}` : '';
+  if (!isValidDate(event.endDate)) {
+    return formatDate(event.startDate);
+  }
 
-  return `${minLabel}${maxLabel}`.trim();
+  const startDateString = event.startDate.toDateString();
+  const endDateString = event.endDate.toDateString();
+
+  if (startDateString === endDateString) {
+    return formatDate(event.startDate);
+  }
+
+  return `${formatDate(event.startDate)} — ${formatDate(event.endDate)}`;
+};
+
+export const formatEventTicketPriceRange = (event: Event): string => {
+  if (event.minTicketPrice == null || Number.isNaN(event.minTicketPrice)) {
+    return 'Precio no disponible';
+  }
+
+  if (event.minTicketPrice === 0) {
+    return 'Gratis';
+  }
+
+  const minLabel = formatCurrency(event.minTicketPrice);
+  const hasMax = event.maxTicketPrice != null && !Number.isNaN(event.maxTicketPrice);
+
+  if (!hasMax || event.maxTicketPrice === event.minTicketPrice) {
+    return minLabel;
+  }
+
+  return `${minLabel} — ${formatCurrency(event.maxTicketPrice)}`;
 };
 
 const formatDate = (date: Date): string => dateFormatter.format(date);

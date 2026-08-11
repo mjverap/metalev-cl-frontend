@@ -1,26 +1,30 @@
-import './index.css';
-import './styles.scss';
-import { type Event } from './models';
+import './styles/index.css';
+import './styles/styles.scss';
 import { MainEventsView } from './views/mainEvents.view';
+import { EventService } from './services/event.service';
 
-const appContainer = document.querySelector<HTMLElement>('#app');
+async function bootstrap(): Promise<void> {
+  const view = new MainEventsView();
 
-const loadEvents = async (): Promise<Event[]> => {
-  const response = await fetch('/data/events.json');
-  const eventsData = (await response.json()) as Array<Omit<Event, 'startDate' | 'endDate'> & { startDate: string; endDate?: string }>;
+  try {
+    view.showLoadingState();
 
-  return eventsData.map((event) => ({
-    ...event,
-    startDate: new Date(event.startDate),
-    endDate: event.endDate ? new Date(event.endDate) : undefined,
-  }));
-};
+    const events = await EventService.getAllEvents();
 
-if (appContainer) {
-  const view = new MainEventsView(appContainer);
-  view.showLoadingState();
+    if(events.length === 0) {
+      view.showNoEventsMessage(); // Implement this method to show a message when there are no events
+      console.warn('No events found.');
+      return;
+    }
 
-  void loadEvents().then((events) => {
     view.render(events);
-  });
+    
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    const errorMessage =
+      error instanceof Error ? error.message : 'An unknown error occurred while fetching events.';
+    //view.showErrorMessage(errorMessage); // Implement this method to show an error message in the UI
+  }
 }
+
+await bootstrap();
