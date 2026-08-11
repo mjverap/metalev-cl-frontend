@@ -146,7 +146,7 @@ export class NewEventForm {
         return;
       }
 
-      const data = this.collectFormData(new FormData(form));
+      const data = this.collectFormData();
       const errors = this.validate(data);
 
       if (Object.keys(errors).length > 0) {
@@ -163,16 +163,38 @@ export class NewEventForm {
     });
   }
 
-  private collectFormData(formData: FormData): EventFormRawValues {
+  private collectFormData(): EventFormRawValues {
+    const nameInput = this.overlay.querySelector('[name="name"]') as HTMLInputElement | null;
+    const venueInput = this.overlay.querySelector('[name="venue"]') as HTMLInputElement | null;
+    const typeSelect = this.overlay.querySelector('[name="type"]') as HTMLSelectElement | null;
+    const startDateInput = this.overlay.querySelector('[name="startDate"]') as HTMLInputElement | null;
+    const endDateInput = this.overlay.querySelector('[name="endDate"]') as HTMLInputElement | null;
+    const minPriceInput = this.overlay.querySelector('[name="minTicketPrice"]') as HTMLInputElement | null;
+    const maxPriceInput = this.overlay.querySelector('[name="maxTicketPrice"]') as HTMLInputElement | null;
+    const bandsInput = this.overlay.querySelector('[name="bands"]') as HTMLTextAreaElement | null;
+
+    if (
+      nameInput === null ||
+      venueInput === null ||
+      typeSelect === null ||
+      startDateInput === null ||
+      endDateInput === null ||
+      minPriceInput === null ||
+      maxPriceInput === null ||
+      bandsInput === null
+    ) {
+      throw new Error('No se pudieron leer todos los campos del formulario.');
+    }
+
     return {
-      name: String(formData.get('name') || '').trim(),
-      venue: String(formData.get('venue') || '').trim(),
-      type: (String(formData.get('type') || EventType.NATIONAL) as EventType),
-      startDate: String(formData.get('startDate') || ''),
-      endDate: String(formData.get('endDate') || ''),
-      minTicketPrice: String(formData.get('minTicketPrice') || ''),
-      maxTicketPrice: String(formData.get('maxTicketPrice') || ''),
-      bands: String(formData.get('bands') || '')
+      name: nameInput.value.trim(),
+      venue: venueInput.value.trim(),
+      type: typeSelect.value as EventType,
+      startDate: startDateInput.value,
+      endDate: endDateInput.value,
+      minTicketPrice: minPriceInput.value.trim(),
+      maxTicketPrice: maxPriceInput.value.trim(),
+      bands: bandsInput.value
         .split(',')
         .map((band) => band.trim())
         .filter(Boolean),

@@ -49,6 +49,10 @@ export const formatEventTicketPriceRange = (event: Event): string => {
     return minLabel;
   }
 
+  if (event.maxTicketPrice == null || Number.isNaN(event.maxTicketPrice)) {
+    return minLabel;
+  }
+
   return `${minLabel} — ${formatCurrency(event.maxTicketPrice)}`;
 };
 

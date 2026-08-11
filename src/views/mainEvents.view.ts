@@ -1,16 +1,16 @@
 import { createEventCardElement } from '../components/EventCard/EventCard';
 import { createLoadingConcertCards } from '../components/LoadingElements/LoadingConcertCards';
+import { createNoEventsMessage } from '../components/NoEventsMessage/NoEventsMessage';
 import { type Event } from '../models';
+import { createErrorMessage } from '../components/ErrorMessage/ErrorMessage';
 import { NewEventForm } from '../components/NewEventForm/NewEventForm';
 
 export class MainEventsView {
-  private headerContainer: HTMLElement | null = null;
   private eventsContainer: HTMLElement | null = null;
   private eventFormRoot: HTMLElement | null = null;
   private newEventForm: NewEventForm | null = null;
 
   constructor() {
-    this.headerContainer = document.getElementById('event-header');
     this.eventsContainer = document.getElementById('event-grid');
     this.initializeEventForm();
   }
@@ -41,55 +41,15 @@ export class MainEventsView {
     this.eventsContainer.replaceChildren(fragment);
   }
 
-  //Opcional por ser estáticos
-  /*
-  renderNavbar(): HTMLElement {
-    const navbar = document.createElement('nav');
-    navbar.className = 'fixed top-0 left-0 z-50 w-full border-b border-white/10 bg-[#111111] px-4 py-3 sm:px-6 lg:px-8';
-    navbar.innerHTML = `
-      <div class="mx-auto flex max-w-7xl items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="flex h-9 w-9 items-center justify-center rounded-full bg-red-700 text-sm font-bold text-white">
-            M
-          </div>
-          <span class="text-sm font-semibold uppercase tracking-[0.25em] text-gray-200">
-            Metal Events
-          </span>
-        </div>
-
-        <button
-          type="button"
-          class="rounded-md border border-red-700 bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
-        >
-          Agregar Evento
-        </button>
-      </div>
-    `;
-    return navbar;
-  }
-  */
-
-  //Opcional por ser estáticos
-  /*
-  renderTitleBanner(): void {
-    if (!this.headerContainer) {
-      return;
+  showErrorMessage(message: string): void {
+    if (this.eventsContainer) {
+      this.eventsContainer.replaceChildren(createErrorMessage(message));
     }
-
-    this.headerContainer.innerHTML = `
-      <div class="mt-2">
-        <p class="event-eyebrow">Invocación gótica / circuito nocturno</p>
-        <h1 class="event-title">Próximos eventos de metal</h1>
-        <p class="event-subtitle">
-          Descubre los eventos de metal más esperados en tu ciudad. Desde conciertos hasta festivales, mantente al tanto de las fechas y lugares para no perderte la acción. ¡Prepárate para vivir la experiencia del metal en vivo!
-        </p>
-      </div>
-  `;
-  }*/
+  }
 
   showNoEventsMessage(): void {
     if (this.eventsContainer) {
-      this.eventsContainer.replaceChildren();
+      this.eventsContainer.replaceChildren(createNoEventsMessage());
     }
   }
 
@@ -119,6 +79,11 @@ export class MainEventsView {
       return;
     }
     try {
+      const emptyState = this.eventsContainer.querySelector('.no-events-message');
+      if (emptyState) {
+        this.eventsContainer.replaceChildren();
+      }
+
       const eventCard = createEventCardElement(event);
       this.eventsContainer.appendChild(eventCard);
     } catch (error) {

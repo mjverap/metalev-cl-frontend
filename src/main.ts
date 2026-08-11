@@ -23,7 +23,7 @@ async function bootstrap(): Promise<void> {
     console.error('Error fetching events:', error);
     const errorMessage =
       error instanceof Error ? error.message : 'An unknown error occurred while fetching events.';
-    //view.showErrorMessage(errorMessage); // Implement this method to show an error message in the UI
+    view.showErrorMessage(errorMessage); // Implement this method to show an error message in the UI
   }
 }
 
