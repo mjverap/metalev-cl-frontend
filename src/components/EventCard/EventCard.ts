@@ -2,6 +2,14 @@ import { type Event } from "../../models";
 import { formatEventDateRange } from "../../utils/eventFormatting";
 import { formatEventTicketPriceRange } from "../../utils/eventFormatting";
 
+const STATUS_LABELS: Record<string, string> = {
+  UPCOMING: 'Proximo',
+  PAST: 'Pasado',
+  SOLD_OUT: 'Sold out',
+  POSTPONED: 'Postergado',
+  CANCELED: 'Cancelado',
+};
+
 export function renderBandBadges(bands: string[]): string {
         return bands.map((band) => `<span class="event-band-badge">${band}</span>`).join('');
     }
@@ -19,6 +27,10 @@ export function createEventHTML(currentEvent: Event): string {
   const venue = currentEvent.venue || 'Lugar no disponible';
   const bands = currentEvent.bands && currentEvent.bands.length > 0 ? renderBandBadges(currentEvent.bands) : 'Bandas no disponibles';
   const eventType = currentEvent.type || 'Tipo de evento no disponible';
+  const eventStatus = STATUS_LABELS[currentEvent.status] ?? currentEvent.status;
+  const recitalLink = currentEvent.recitalLink
+    ? `<a class="event-recital-link" href="${currentEvent.recitalLink}" target="_blank" rel="noopener noreferrer">Ver recital</a>`
+    : '';
 
   return `
     <div class="event-card">
@@ -26,6 +38,8 @@ export function createEventHTML(currentEvent: Event): string {
         <p class="event-card-type">${eventType}</p>
         <span class="event-card-venue">${venue}</span>
       </div>
+
+      <p class="event-card-status">Estado: ${eventStatus}</p>
 
       <h2 class="event-card-title">${name}</h2>
 
@@ -43,6 +57,8 @@ export function createEventHTML(currentEvent: Event): string {
       <div class="event-band-list">
         ${bands}
       </div>
+
+      ${recitalLink}
     </div>
   `;
 }

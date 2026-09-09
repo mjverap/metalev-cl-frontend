@@ -10,7 +10,7 @@ MetalEv-CL es una aplicación web interactiva para registrar y visualizar evento
 
 Este repositorio corresponde al frontend del proyecto MetalEv-CL, una solución orientada a la consulta y administración visual de eventos de metal. La aplicación prioriza una arquitectura liviana, módulos nativos y tipado fuerte para mantener el código ordenado y escalable sin depender de frameworks pesados.
 
-Además, el trabajo toma como contexto un proyecto backend de referencia enfocado en la gestión de eventos de metal en Chile, con una filosofía de desarrollo robusta. En esta versión frontend, ese contexto se complementa con una API mock local para facilitar la carga y prueba de datos.
+Además, el trabajo toma como contexto un proyecto backend de referencia enfocado en la gestión de eventos de metal en Chile, con una filosofía de desarrollo robusta. El frontend consume la API REST real en `localhost:8080` mediante llamadas directas desde el navegador.
 
 ## Tecnologías Utilizadas
 
@@ -66,30 +66,29 @@ pnpm run dev
 pnpm run build
 ```
 
-## API Mock
+## Backend API (localhost:8080)
 
-El proyecto incluye una API mock simple ubicada en la carpeta `/server`, construida con Express.js. Desde allí se pueden consultar datos de prueba de eventos para apoyar el desarrollo, la demostración de la interfaz y las pruebas de consumo de datos.
+El frontend consume endpoints directos del backend:
 
-### Cómo ejecutarla
+- `http://localhost:8080/api/v1/recitals`
+- `http://localhost:8080/api/v1/venues`
 
-1. Entrar a la carpeta del backend mock:
+### Requisitos
 
-```bash
-cd server
-```
+1. Tener la API backend corriendo en `http://localhost:8080`.
+2. Endpoints principales disponibles:
+	- `GET /api/v1/recitals`
+	- `POST /api/v1/recitals`
+	- `GET /api/v1/venues`
+	- `GET /healthcheck`
 
-2. Instalar sus dependencias si aún no lo hiciste:
+Puedes revisar ejemplos de payloads y respuestas en:
 
-```bash
-npm install
-```
+- `http://localhost:8080/api-docs`
+- `http://localhost:8080/swagger-ui/index.html`
 
-3. Levantar la API local:
+## API Mock opcional
 
-```bash
-npm start
-```
-
-La API queda disponible en `http://localhost:3000` con los endpoints `GET /api/v1/events` y `GET /api/v1/events-error`.
+La carpeta `/server` se mantiene para pruebas locales aisladas, pero no es la fuente principal de datos de la app integrada.
 
 

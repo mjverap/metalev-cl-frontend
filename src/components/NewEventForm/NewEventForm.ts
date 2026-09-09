@@ -1,9 +1,14 @@
-﻿import { type Event, EventType } from '../../models';
+﻿import { EventService } from '../../services/event.service';
+import { VenueService, type VenueOption } from '../../services/venue.service';
+import { type Event, EventStatus, EventType } from '../../models';
 
 type EventFormRawValues = {
   name: string;
-  venue: string;
+  venueId: string;
+  venueName: string;
   type: EventType;
+  status: EventStatus;
+  recitalLink: string;
   startDate: string;
   endDate: string;
   minTicketPrice: string;
@@ -13,12 +18,14 @@ type EventFormRawValues = {
 
 type ValidationErrors = Partial<Record<keyof EventFormRawValues, string>>;
 
-type NewEventFormSaveCallback = (event: Event) => void;
+type NewEventFormSaveCallback = (event: Event) => void | Promise<void>;
 
 export class NewEventForm {
   private readonly root: HTMLElement;
   private readonly overlay: HTMLElement;
   private readonly onSave: NewEventFormSaveCallback;
+  private venues: VenueOption[] = [];
+  private loadingVenues = false;
 
   constructor(root: HTMLElement, onSave: NewEventFormSaveCallback) {
     this.root = root;
@@ -31,6 +38,7 @@ export class NewEventForm {
   show(): void {
     this.overlay.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    void this.ensureVenuesLoaded();
   }
 
   hide(): void {
@@ -61,9 +69,11 @@ export class NewEventForm {
 
             <div class="new-event-row">
               <div class="new-event-field new-event-field-half">
-                <label class="new-event-label" for="event-venue">Lugar</label>
-                <input id="event-venue" name="venue" class="new-event-input" type="text" placeholder="Ej. Teatro Obscuro" />
-                <span class="new-event-error" data-error-for="venue"></span>
+                <label class="new-event-label" for="event-venue-id">Venue</label>
+                <select id="event-venue-id" name="venueId" class="new-event-select">
+                  <option value="">Cargando venues...</option>
+                </select>
+                <span class="new-event-error" data-error-for="venueId"></span>
               </div>
 
               <div class="new-event-field new-event-field-half">
@@ -74,6 +84,26 @@ export class NewEventForm {
                   <option value="FESTIVAL">Festival</option>
                 </select>
                 <span class="new-event-error" data-error-for="type"></span>
+              </div>
+            </div>
+
+            <div class="new-event-row">
+              <div class="new-event-field new-event-field-half">
+                <label class="new-event-label" for="event-status">Estado</label>
+                <select id="event-status" name="status" class="new-event-select">
+                  <option value="UPCOMING">Próximo</option>
+                  <option value="PAST">Pasado</option>
+                  <option value="SOLD_OUT">Sold out</option>
+                  <option value="POSTPONED">Postergado</option>
+                  <option value="CANCELED">Cancelado</option>
+                </select>
+                <span class="new-event-error" data-error-for="status"></span>
+              </div>
+
+              <div class="new-event-field new-event-field-half">
+                <label class="new-event-label" for="event-recital-link">Link del recital (opcional)</label>
+                <input id="event-recital-link" name="recitalLink" class="new-event-input" type="url" placeholder="https://..." />
+                <span class="new-event-error" data-error-for="recitalLink"></span>
               </div>
             </div>
 
@@ -115,6 +145,7 @@ export class NewEventForm {
               <button type="button" class="button-secondary" data-action="cancel">Cancelar</button>
               <button type="submit" class="button-primary">Guardar evento</button>
             </div>
+            <span class="new-event-error" data-error-for="submit"></span>
           </form>
         </div>
       </div>
@@ -140,7 +171,7 @@ export class NewEventForm {
       input.addEventListener('input', () => this.clearError(input.name as keyof EventFormRawValues));
     });
 
-    form?.addEventListener('submit', (event) => {
+    form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form) {
         return;
@@ -154,19 +185,32 @@ export class NewEventForm {
         return;
       }
 
-      const newEvent = this.createEvent(data);
-      this.onSave(newEvent);
-      this.showSuccessToast('Evento guardado exitosamente.');
-      this.hide();
-      this.clearAllErrors();
-      form.reset();
+      this.setSubmitError('');
+      this.setSubmittingState(true);
+
+      try {
+        const newEvent = this.createEvent(data);
+        const savedEvent = await EventService.createEvent(newEvent);
+        await this.onSave(savedEvent);
+        this.showSuccessToast('Evento guardado exitosamente.');
+        this.hide();
+        this.clearAllErrors();
+        form.reset();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'No se pudo guardar el evento.';
+        this.setSubmitError(message);
+      } finally {
+        this.setSubmittingState(false);
+      }
     });
   }
 
   private collectFormData(): EventFormRawValues {
     const nameInput = this.overlay.querySelector('[name="name"]') as HTMLInputElement | null;
-    const venueInput = this.overlay.querySelector('[name="venue"]') as HTMLInputElement | null;
+    const venueSelect = this.overlay.querySelector('[name="venueId"]') as HTMLSelectElement | null;
     const typeSelect = this.overlay.querySelector('[name="type"]') as HTMLSelectElement | null;
+    const statusSelect = this.overlay.querySelector('[name="status"]') as HTMLSelectElement | null;
+    const recitalLinkInput = this.overlay.querySelector('[name="recitalLink"]') as HTMLInputElement | null;
     const startDateInput = this.overlay.querySelector('[name="startDate"]') as HTMLInputElement | null;
     const endDateInput = this.overlay.querySelector('[name="endDate"]') as HTMLInputElement | null;
     const minPriceInput = this.overlay.querySelector('[name="minTicketPrice"]') as HTMLInputElement | null;
@@ -175,8 +219,10 @@ export class NewEventForm {
 
     if (
       nameInput === null ||
-      venueInput === null ||
+      venueSelect === null ||
       typeSelect === null ||
+      statusSelect === null ||
+      recitalLinkInput === null ||
       startDateInput === null ||
       endDateInput === null ||
       minPriceInput === null ||
@@ -186,10 +232,15 @@ export class NewEventForm {
       throw new Error('No se pudieron leer todos los campos del formulario.');
     }
 
+    const selectedVenueName = venueSelect.options[venueSelect.selectedIndex]?.text ?? '';
+
     return {
       name: nameInput.value.trim(),
-      venue: venueInput.value.trim(),
+      venueId: venueSelect.value,
+      venueName: selectedVenueName,
       type: typeSelect.value as EventType,
+      status: statusSelect.value as EventStatus,
+      recitalLink: recitalLinkInput.value.trim(),
       startDate: startDateInput.value,
       endDate: endDateInput.value,
       minTicketPrice: minPriceInput.value.trim(),
@@ -214,12 +265,27 @@ export class NewEventForm {
       errors.name = 'El nombre del evento es requerido.';
     }
 
-    if (!data.venue) {
-      errors.venue = 'El recinto es requerido.';
+    if (!data.venueId || Number.isNaN(Number(data.venueId))) {
+      errors.venueId = 'Debes seleccionar un venue válido.';
     }
 
     if (!data.type) {
       errors.type = 'El tipo de evento es requerido.';
+    }
+
+    if (!data.status) {
+      errors.status = 'El estado del recital es requerido.';
+    }
+
+    if (data.recitalLink) {
+      try {
+        const url = new URL(data.recitalLink);
+        if (!/^https?:$/.test(url.protocol)) {
+          errors.recitalLink = 'El link debe comenzar con http:// o https://.';
+        }
+      } catch {
+        errors.recitalLink = 'El link del recital no es válido.';
+      }
     }
 
     if (!data.startDate) {
@@ -281,7 +347,7 @@ export class NewEventForm {
 
   private clearError(fieldName: keyof EventFormRawValues): void {
     const errorElement = this.overlay.querySelector<HTMLSpanElement>(`[data-error-for="${fieldName}"]`);
-      const inputElement = this.overlay.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[name="${fieldName}"]`);
+    const inputElement = this.overlay.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[name="${fieldName}"]`);
 
     if (errorElement) {
       errorElement.textContent = '';
@@ -302,16 +368,84 @@ export class NewEventForm {
 
   private createEvent(data: EventFormRawValues): Event {
     return {
-      id: String(Date.now()),
+      id: '',
       name: data.name,
-      venue: data.venue,
+      venueId: Number(data.venueId),
+      venue: data.venueName,
       type: data.type,
+      status: data.status,
+      recitalLink: data.recitalLink || undefined,
       startDate: new Date(data.startDate),
       endDate: data.endDate ? new Date(data.endDate) : undefined,
       minTicketPrice: Number(data.minTicketPrice),
       maxTicketPrice: data.maxTicketPrice !== '' ? Number(data.maxTicketPrice) : undefined,
       bands: data.bands,
     };
+  }
+
+  private async ensureVenuesLoaded(): Promise<void> {
+    if (this.loadingVenues || this.venues.length > 0) {
+      return;
+    }
+
+    this.loadingVenues = true;
+    this.setSubmitError('');
+
+    try {
+      this.venues = await VenueService.getVenues();
+      this.renderVenueOptions();
+    } catch (error) {
+      console.error('Error loading venues:', error);
+      this.renderVenueOptions();
+      this.setSubmitError('No se pudieron cargar los venues. Revisa la conexión con la API.');
+    } finally {
+      this.loadingVenues = false;
+    }
+  }
+
+  private renderVenueOptions(): void {
+    const venueSelect = this.overlay.querySelector<HTMLSelectElement>('[name="venueId"]');
+    if (!venueSelect) {
+      return;
+    }
+
+    if (this.venues.length === 0) {
+      venueSelect.innerHTML = '<option value="">No hay venues disponibles</option>';
+      return;
+    }
+
+    const options = this.venues
+      .map((venue) => `<option value="${venue.id}">${venue.name}${venue.city ? ` - ${venue.city}` : ''}</option>`)
+      .join('');
+
+    venueSelect.innerHTML = `<option value="">Selecciona un venue</option>${options}`;
+  }
+
+  private setSubmitError(message: string): void {
+    const errorElement = this.overlay.querySelector<HTMLSpanElement>('[data-error-for="submit"]');
+    if (errorElement) {
+      errorElement.textContent = message;
+    }
+  }
+
+  private setSubmittingState(isSubmitting: boolean): void {
+    const form = this.overlay.querySelector<HTMLFormElement>('.new-event-form');
+    const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+    if (!form || !submitButton) {
+      return;
+    }
+
+    submitButton.disabled = isSubmitting;
+    submitButton.textContent = isSubmitting ? 'Guardando...' : 'Guardar evento';
+
+    const controls = form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement>('input, select, textarea, button');
+    controls.forEach((control) => {
+      if (control === submitButton) {
+        return;
+      }
+      control.disabled = isSubmitting;
+    });
   }
 
   private showSuccessToast(message: string): void {
